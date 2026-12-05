@@ -1,0 +1,84 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="920" height="560" viewBox="0 0 920 560" font-family="-apple-system, BlinkMacSystemFont, 'Segoe UI', Inter, sans-serif">
+  <title>Shelf: the Paseo sidebar before and after</title>
+  <defs>
+    <linearGradient id="bg" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0" stop-color="#0f172a"/>
+      <stop offset="1" stop-color="#1e293b"/>
+    </linearGradient>
+    <filter id="sh" x="-10%" y="-10%" width="120%" height="120%">
+      <feDropShadow dx="0" dy="8" stdDeviation="12" flood-color="#000" flood-opacity="0.35"/>
+    </filter>
+  </defs>
+  <rect width="920" height="560" rx="20" fill="url(#bg)"/>
+
+  <!-- BEFORE -->
+  <text x="60" y="58" fill="#94a3b8" font-size="14" font-weight="600" letter-spacing="2">BEFORE</text>
+  <g filter="url(#sh)">
+    <rect x="60" y="76" width="300" height="440" rx="14" fill="#f4f4f5"/>
+  </g>
+  <g font-size="14" fill="#3f3f46">
+    <g transform="translate(80,104)"><rect width="18" height="18" rx="4" fill="#6366f1"/><text x="30" y="14">maintenance</text></g>
+    <g transform="translate(80,138)"><rect width="18" height="18" rx="4" fill="#8b5cf6"/><text x="30" y="14">homelab</text></g>
+    <g transform="translate(80,172)"><rect width="18" height="18" rx="4" fill="#0d9488"/><text x="30" y="14">knowledge</text></g>
+    <g transform="translate(80,206)"><rect width="18" height="18" rx="4" fill="#6366f1"/><text x="30" y="14">work</text></g>
+    <g transform="translate(80,240)"><rect width="18" height="18" rx="4" fill="#be185d"/><text x="30" y="14">agents</text></g>
+    <g transform="translate(80,274)"><rect width="18" height="18" rx="4" fill="#3b82f6"/><text x="30" y="14">awake</text></g>
+    <g transform="translate(80,308)"><rect width="18" height="18" rx="4" fill="#64748b"/><text x="30" y="14">blog</text></g>
+    <g transform="translate(80,342)"><rect width="18" height="18" rx="4" fill="#a16207"/><text x="30" y="14">chats</text></g>
+    <g transform="translate(80,376)"><rect width="18" height="18" rx="4" fill="#0f766e"/><text x="30" y="14">game-port</text></g>
+    <g transform="translate(80,410)"><rect width="18" height="18" rx="4" fill="#c2410c"/><text x="30" y="14">remote-app</text></g>
+    <g transform="translate(80,444)"><rect width="18" height="18" rx="4" fill="#0369a1"/><text x="30" y="14">finances</text></g>
+    <g transform="translate(80,478)"><rect width="18" height="18" rx="4" fill="#15803d"/><text x="30" y="14">resumes</text></g>
+  </g>
+  <text x="210" y="540" fill="#64748b" font-size="12" text-anchor="middle">one flat list, archived work gone</text>
+
+  <!-- arrow -->
+  <path d="M392 296 h96" stroke="#38bdf8" stroke-width="3" fill="none" stroke-linecap="round"/>
+  <path d="M478 284 l14 12 l-14 12" stroke="#38bdf8" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round"/>
+
+  <!-- AFTER -->
+  <text x="540" y="58" fill="#38bdf8" font-size="14" font-weight="600" letter-spacing="2">WITH SHELF</text>
+  <g filter="url(#sh)">
+    <rect x="540" y="76" width="320" height="440" rx="14" fill="#f4f4f5"/>
+  </g>
+  <g font-size="13">
+    <!-- machine: laptop -->
+    <g transform="translate(560,100)">
+      <rect x="0" y="2" width="16" height="11" rx="2" fill="none" stroke="#52525b" stroke-width="1.6"/>
+      <path d="M-2 15 h20" stroke="#52525b" stroke-width="1.6"/>
+      <text x="26" y="13" fill="#52525b" font-weight="700" font-size="11" letter-spacing="1">MACBOOK</text>
+      <circle cx="104" cy="9" r="4" fill="#22c55e"/>
+    </g>
+    <g transform="translate(572,128)">
+      <text x="0" y="12" fill="#71717a" font-size="12">▾ Work</text>
+      <g transform="translate(14,22)"><rect width="16" height="16" rx="4" fill="#6366f1"/><text x="26" y="13" fill="#27272a">work</text><circle cx="13" cy="13" r="4" fill="#22c55e" stroke="#f4f4f5" stroke-width="1.5"/></g>
+      <g transform="translate(14,50)"><rect width="16" height="16" rx="4" fill="#0369a1"/><text x="26" y="13" fill="#27272a">finances</text></g>
+      <text x="0" y="96" fill="#71717a" font-size="12">▾ Games</text>
+      <g transform="translate(14,106)"><rect width="16" height="16" rx="4" fill="#0f766e"/><text x="26" y="13" fill="#27272a">game-port</text><circle cx="13" cy="13" r="4" fill="#22c55e" stroke="#f4f4f5" stroke-width="1.5"/></g>
+    </g>
+    <!-- machine: server -->
+    <g transform="translate(560,276)">
+      <rect x="0" y="0" width="16" height="6" rx="1.5" fill="none" stroke="#52525b" stroke-width="1.6"/>
+      <rect x="0" y="8" width="16" height="6" rx="1.5" fill="none" stroke="#52525b" stroke-width="1.6"/>
+      <text x="26" y="13" fill="#52525b" font-weight="700" font-size="11" letter-spacing="1">HOMESERVER</text>
+      <circle cx="124" cy="9" r="4" fill="#22c55e"/>
+    </g>
+    <g transform="translate(572,304)">
+      <text x="0" y="12" fill="#71717a" font-size="12">▾ Infra</text>
+      <g transform="translate(14,22)"><rect width="16" height="16" rx="4" fill="#8b5cf6"/><text x="26" y="13" fill="#27272a">homelab</text></g>
+      <g transform="translate(14,50)"><rect width="16" height="16" rx="4" fill="#6366f1"/><text x="26" y="13" fill="#27272a">maintenance</text><circle cx="13" cy="13" r="4" fill="#22c55e" stroke="#f4f4f5" stroke-width="1.5"/></g>
+      <text x="0" y="96" fill="#71717a" font-size="12">▸ Writing  ·  3</text>
+    </g>
+    <!-- archive box -->
+    <path d="M556 444 h288" stroke="#d4d4d8"/>
+    <g transform="translate(560,462)">
+      <rect x="0" y="2" width="16" height="5" rx="1" fill="none" stroke="#52525b" stroke-width="1.6"/>
+      <path d="M2 7 v8 h12 v-8 M6 10 h4" fill="none" stroke="#52525b" stroke-width="1.6"/>
+      <text x="26" y="14" fill="#3f3f46" font-weight="600">Archive</text>
+      <text x="26" y="34" fill="#a1a1aa" font-size="11">4 projects · 31 workspaces · 112 agents</text>
+      <rect x="236" y="2" width="44" height="18" rx="9" fill="#e4e4e7"/>
+      <text x="258" y="15" fill="#52525b" font-size="11" text-anchor="middle">147</text>
+    </g>
+  </g>
+  <text x="700" y="540" fill="#64748b" font-size="12" text-anchor="middle">machines, groups, one archive box</text>
+</svg>
