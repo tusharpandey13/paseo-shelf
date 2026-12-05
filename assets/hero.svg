@@ -50,10 +50,10 @@
       <circle cx="104" cy="9" r="4" fill="#22c55e"/>
     </g>
     <g transform="translate(572,128)">
-      <text x="0" y="12" fill="#71717a" font-size="12">▾ Work</text>
+      <path d="M0 6 l4 4 l4 -4" fill="none" stroke="#71717a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,2)"/><text x="14" y="12" fill="#71717a" font-size="12">Work</text>
       <g transform="translate(14,22)"><rect width="16" height="16" rx="4" fill="#6366f1"/><text x="26" y="13" fill="#27272a">work</text><circle cx="13" cy="13" r="4" fill="#22c55e" stroke="#f4f4f5" stroke-width="1.5"/></g>
       <g transform="translate(14,50)"><rect width="16" height="16" rx="4" fill="#0369a1"/><text x="26" y="13" fill="#27272a">finances</text></g>
-      <text x="0" y="96" fill="#71717a" font-size="12">▾ Games</text>
+      <path d="M0 6 l4 4 l4 -4" fill="none" stroke="#71717a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,86)"/><text x="14" y="96" fill="#71717a" font-size="12">Games</text>
       <g transform="translate(14,106)"><rect width="16" height="16" rx="4" fill="#0f766e"/><text x="26" y="13" fill="#27272a">game-port</text><circle cx="13" cy="13" r="4" fill="#22c55e" stroke="#f4f4f5" stroke-width="1.5"/></g>
     </g>
     <!-- machine: server -->
@@ -64,10 +64,10 @@
       <circle cx="124" cy="9" r="4" fill="#22c55e"/>
     </g>
     <g transform="translate(572,304)">
-      <text x="0" y="12" fill="#71717a" font-size="12">▾ Infra</text>
+      <path d="M0 6 l4 4 l4 -4" fill="none" stroke="#71717a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,2)"/><text x="14" y="12" fill="#71717a" font-size="12">Infra</text>
       <g transform="translate(14,22)"><rect width="16" height="16" rx="4" fill="#8b5cf6"/><text x="26" y="13" fill="#27272a">homelab</text></g>
       <g transform="translate(14,50)"><rect width="16" height="16" rx="4" fill="#6366f1"/><text x="26" y="13" fill="#27272a">maintenance</text><circle cx="13" cy="13" r="4" fill="#22c55e" stroke="#f4f4f5" stroke-width="1.5"/></g>
-      <text x="0" y="96" fill="#71717a" font-size="12">▸ Writing  ·  3</text>
+      <path d="M2 4 l4 4 l-4 4" fill="none" stroke="#71717a" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" transform="translate(0,86)"/><text x="14" y="96" fill="#71717a" font-size="12">Writing  ·  3</text>
     </g>
     <!-- archive box -->
     <path d="M556 444 h288" stroke="#d4d4d8"/>
