@@ -1,0 +1,9 @@
+{
+  "id": "shelf",
+  "name": "Shelf",
+  "description": "Paseo's sidebar with host badges, colored groups, multi-select and an Archived section.",
+  "media": [],
+  "requirements": {
+    "paseo": ">=0.16.0"
+  }
+}
