@@ -2,7 +2,12 @@
   "id": "shelf",
   "name": "Shelf",
   "description": "Paseo's sidebar with host badges, colored groups, multi-select and an Archived section.",
-  "media": [],
+  "media": [
+    "assets/screenshot-groups.png",
+    "assets/screenshot-hosts.png",
+    "assets/screenshot-select.png",
+    "assets/screenshot-archive.png"
+  ],
   "requirements": {
     "paseo": ">=0.16.0"
   }

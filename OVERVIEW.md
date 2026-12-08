@@ -9,6 +9,7 @@ Choose it under Settings, Sidebar, Sidebar view. Installing alone changes nothin
 - The Display menu is Paseo's, with two more Grouping choices. Groups shows your own groups. Host shows one section per machine, with an icon, and keeps a disconnected machine on screen, dimmed, with the projects it had last time.
 - Text size, under Display, Shelf, should match Paseo's Settings, Appearance, Interface size (15 px unless you change it). Plugins cannot read that setting, so Shelf keeps its own copy and scales its text the way Paseo does.
 - Groups are rows in a color from Paseo's tile palette: a folder icon and a faint wash of the color. File a project from its menu under "Move to group", or name a new group in place. Optional rules per group (path prefix, glob or name) file new projects for you, and never move one you filed by hand.
+- Workspace rows have Paseo's workspace menu, from ⋮ on hover, a right-click or a long press: Copy path, Copy branch name, Rename, Pin or Unpin, and Archive.
 - Select several projects with a Command-click or Shift-click, or a long press on a phone. The toast offers Group and an Archive button.
 - Long `owner/repo` names cut the owner first, so the repo name stays readable.
 - An Archived section at the end of the list. It opens a searchable list of archived projects, workspaces and agents, each with a restore button.
@@ -30,7 +31,8 @@ Display choices, collapse state, cached project lists and the cached archive alw
 ## Requirements and limits
 
 - Paseo 0.16.0 or newer on the daemon and in the app. Nesting by parent workspace needs a host that reports parent workspaces.
-- Paseo's own project rows for settings, the file manager and removal are not reachable from a plugin. Switch to the default view to use them.
+- Paseo's own project actions for rename, settings, the file manager and removal are not reachable from a plugin. Switch to the default view to use them.
+- The workspace menu has no Mark as read, labels, open folder or select, for the same reason.
 - Reordering uses Move up and Move down, not drag.
 - A disconnected host shows project rows only, not its workspaces.
 - The archive list reads up to 8,000 archived agents per host.
