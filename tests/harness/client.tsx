@@ -171,7 +171,11 @@ function fakeApi(selectedHostId: string) {
         // Like agents.ref: an object ref routes to its own host, a string stays on the selected one.
         const id = typeof r === "string" ? r : r.id;
         const target = typeof r === "string" ? selectedHostId : r.hostId;
-        return { async archive() { world.calls.push(`archive-workspace:${target}:${id}`); } };
+        return {
+          async archive() { world.calls.push(`archive-workspace:${target}:${id}`); },
+          async setPinned(pinned: boolean) { world.calls.push(`pin-workspace:${target}:${id}:${pinned}`); },
+          async setTitle(title: string | null) { world.calls.push(`title-workspace:${target}:${id}:${title}`); },
+        };
       },
     },
   };

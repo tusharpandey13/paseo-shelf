@@ -1,4 +1,6 @@
 import { useState, type RefObject } from "react";
+import { usePaseo, useWorkspace, type WorkspaceRef } from "@getpaseo/plugin/client";
+import { copyText, useToast } from "@getpaseo/plugin/client/ui";
 import { MenuBack, MenuItem, MenuLayer, MenuSeparator } from "./menu";
 import { sortedGroups } from "../shared/identity";
 import { DEFAULT_TEXT_SIZE, GROUP_COLORS, HOST_ICONS, OTHER, TEXT_SIZE_MAX, TEXT_SIZE_MIN, type Group, type HostIcon, type Mode, type Sort, type TitleMode } from "../shared/schema";
@@ -13,7 +15,8 @@ export type MenuState =
   | { kind: "project"; project: ShelfProject; anchor?: RefObject<unknown> }
   | { kind: "group"; group: Group; anchor?: RefObject<unknown> }
   | { kind: "host"; host: ShelfHost; anchor?: RefObject<unknown> }
-  | { kind: "pick"; projectIds: string[]; anchor?: RefObject<unknown> };
+  | { kind: "pick"; projectIds: string[]; anchor?: RefObject<unknown> }
+  | { kind: "workspace"; reference: WorkspaceRef; anchor?: RefObject<unknown> };
 
 export type DialogState =
   | null
@@ -35,6 +38,8 @@ export interface MenuContext {
   /** Start renaming a group in the list. */
   renameGroup(group: Group): void;
   openProject(project: ShelfProject): void;
+  /** Start renaming a workspace in place. */
+  renameWorkspace(reference: WorkspaceRef): void;
 }
 
 export const GROUPING_LABEL: Record<Mode, string> = { project: "Project", status: "Status", groups: "Groups", host: "Host" };
@@ -238,6 +243,38 @@ export function ProjectMenu({ ctx, project, anchor }: { ctx: MenuContext; projec
   );
 }
 
+/**
+ * Paseo's workspace menu, with the items a plugin can carry out: copy path, copy branch name, rename, pin and
+ * archive. Mark as read, labels, open folder and select need app internals, so they are absent.
+ */
+export function WorkspaceMenu({ ctx, reference, anchor }: { ctx: MenuContext; reference: WorkspaceRef; anchor?: RefObject<unknown> }) {
+  const workspace = useWorkspace(reference);
+  const paseo = usePaseo();
+  const toast = useToast();
+  if (!workspace) return null;
+  const pinned = workspace.pinnedAt !== null;
+  const act = (work: () => Promise<unknown>, done: string | null, failed: string) => {
+    ctx.close();
+    work().then(
+      () => (done ? toast.show(done, { variant: "success" }) : undefined),
+      (error: unknown) => toast.show(`${failed}: ${error instanceof Error ? error.message : String(error)}`, { variant: "warning", durationMs: 8000 }),
+    );
+  };
+  const handle = () => paseo.workspaces.ref(reference);
+  return (
+    <MenuLayer title="Workspace actions" width={220} anchor={anchor} onClose={ctx.close}>
+      <MenuItem label="Copy path" icon="Copy" onPress={() => act(() => copyText(workspace.directory), "Path copied.", "Could not copy the path")} />
+      {workspace.branch ? (
+        <MenuItem label="Copy branch name" icon="Copy" onPress={() => act(() => copyText(workspace.branch ?? ""), "Branch name copied.", "Could not copy the branch name")} />
+      ) : null}
+      <MenuItem label="Rename" icon="Pencil" onPress={() => { ctx.close(); ctx.renameWorkspace(reference); }} />
+      <MenuItem label={pinned ? "Unpin" : "Pin"} icon={pinned ? "PinOff" : "Pin"} onPress={() => act(() => handle().setPinned(!pinned), null, pinned ? "Could not unpin" : "Could not pin")} />
+      <MenuSeparator />
+      <MenuItem label="Archive" icon="Archive" onPress={() => act(() => handle().archive(), `${workspace.title ?? workspace.name} archived.`, "Could not archive")} />
+    </MenuLayer>
+  );
+}
+
 /** The Group button of the selection toast. */
 export function PickMenu({ ctx, projectIds, anchor }: { ctx: MenuContext; projectIds: string[]; anchor?: RefObject<unknown> }) {
   return (
@@ -311,5 +348,7 @@ export function Menus({ menu, ctx }: { menu: MenuState; ctx: MenuContext }) {
       return <HostMenu ctx={ctx} host={menu.host} anchor={menu.anchor} />;
     case "pick":
       return <PickMenu ctx={ctx} projectIds={menu.projectIds} anchor={menu.anchor} />;
+    case "workspace":
+      return <WorkspaceMenu ctx={ctx} reference={menu.reference} anchor={menu.anchor} />;
   }
 }

@@ -289,6 +289,49 @@ describe("host badge", () => {
   });
 });
 
+describe("workspace menu", () => {
+  const pinnedRow = () => byLabel("Open workspace pinned-one").find((n) => typeof n.props.onPress === "function")!;
+  beforeEach(() => {
+    world.workspaces.push({ hostId: "mac", id: "wp", name: "pinned-one", projectRoot: "/work/beta", pinnedAt: "2026-01-01T00:00:00Z", branch: "feat/v1" });
+    notify();
+  });
+
+  it("opens from right-click and offers Paseo's actions a plugin can carry out", async () => {
+    await mount();
+    await act(async () => pinnedRow().props.onContextMenu({ preventDefault() {} }));
+    for (const label of ["Copy path", "Copy branch name", "Rename", "Unpin", "Archive"]) expect(has(label), label).toBe(true);
+  });
+
+  it("shows ⋮ in place of the time while the row is hovered", async () => {
+    await mount();
+    expect(has("Actions for pinned-one")).toBe(false);
+    await act(async () => pinnedRow().props.onHoverIn());
+    expect(has("Actions for pinned-one")).toBe(true);
+    await press("Actions for pinned-one");
+    expect(has("Workspace actions")).toBe(true);
+  });
+
+  it("unpins and archives through the workspace's own host", async () => {
+    await mount();
+    await act(async () => pinnedRow().props.onContextMenu({ preventDefault() {} }));
+    await press("Unpin");
+    await act(async () => pinnedRow().props.onContextMenu({ preventDefault() {} }));
+    await press("Archive");
+    expect(world.calls).toContain("pin-workspace:mac:wp:false");
+    expect(world.calls).toContain("archive-workspace:mac:wp");
+  });
+
+  it("renames in place", async () => {
+    await mount();
+    await act(async () => pinnedRow().props.onContextMenu({ preventDefault() {} }));
+    await press("Rename");
+    const field = byLabel("Workspace name")[0];
+    await act(async () => field.props.onChangeText("better name"));
+    await act(async () => byLabel("Workspace name")[0].props.onSubmitEditing());
+    expect(world.calls).toContain("title-workspace:mac:wp:better name");
+  });
+});
+
 describe("long owner/repo names", () => {
   it("splits at the last slash", () => {
     expect(splitOwnerRepo("someowner/project-specs")).toEqual({ owner: "someowner/", repo: "project-specs" });

@@ -30,6 +30,11 @@ export interface RowCtx {
   selectProject(project: ShelfProject): void;
   openProjectMenu(project: ShelfProject, anchor?: RefObject<unknown>): void;
   openNew(project: ShelfProject): void;
+  /** Paseo's workspace menu: ⋮, right-click, or long press by touch. */
+  openWorkspaceMenu(reference: WorkspaceRef, anchor?: RefObject<unknown>): void;
+  /** The key of the workspace being renamed in place, if any. */
+  renamingWorkspace: string | null;
+  finishWorkspaceRename(reference: WorkspaceRef, title: string | null): void;
 }
 
 export function statusColor(status: Status | "done" | undefined, theme: ReturnType<typeof useSkin>["theme"]): string | null {
@@ -101,6 +106,23 @@ function WorkspaceTitle({ text }: { text: string }) {
   );
 }
 
+/**
+ * The end of a workspace's title line: last activity, which gives way to ⋮ while a pointer hovers the row, as in
+ * Paseo. Touch clients keep the time and open the menu by long press.
+ */
+function WorkspaceTrailing({ when, title, onMenu }: { when: string; title: string; onMenu: (anchor: RefObject<unknown>) => void }) {
+  const skin = useSkin();
+  const hovered = useHovered();
+  if (hovered && !skin.native) {
+    return (
+      <View style={{ marginRight: -4 }}>
+        <IconBtn name="MoreVertical" label={`Actions for ${title}`} box={20} alwaysVisible onPress={onMenu} />
+      </View>
+    );
+  }
+  return when ? <Text style={{ color: skin.theme.colors.foregroundMuted, opacity: 0.75, fontSize: skin.size.sm, lineHeight: 20 }}>{when}</Text> : null;
+}
+
 /** A workspace row: status, title, last activity, and a meta line with the host and branch. */
 export function WorkspaceRow({
   reference,
@@ -134,6 +156,8 @@ export function WorkspaceRow({
       label={`Open workspace ${title}`}
       selected={selected}
       onPress={() => ctx.view.navigation.openWorkspace(reference)}
+      onSecondary={() => ctx.openWorkspaceMenu(reference)}
+      onLongPress={skin.native ? () => ctx.openWorkspaceMenu(reference) : undefined}
       style={{
         minHeight: skin.rowHeight,
         paddingTop: skin.rowPad,
@@ -157,9 +181,19 @@ export function WorkspaceRow({
       </Lead>
       <View style={{ flex: 1, minWidth: 0 }}>
         <View style={{ flexDirection: "row", alignItems: "flex-start", justifyContent: "space-between", gap: 8 }}>
-          <WorkspaceTitle text={title} />
+          {ctx.renamingWorkspace === reference.key ? (
+            <NameField
+              initial={workspace.title ?? workspace.name}
+              label="Workspace name"
+              placeholder={workspace.name}
+              onSubmit={(name) => ctx.finishWorkspaceRename(reference, name)}
+              onCancel={() => ctx.finishWorkspaceRename(reference, null)}
+            />
+          ) : (
+            <WorkspaceTitle text={title} />
+          )}
           {trailing}
-          {when ? <Text style={{ color: colors.foregroundMuted, opacity: 0.75, fontSize: skin.size.sm, lineHeight: 20 }}>{when}</Text> : null}
+          <WorkspaceTrailing when={when} title={title} onMenu={(anchor) => ctx.openWorkspaceMenu(reference, anchor)} />
         </View>
         {badge || branch ? (
           <View style={{ flexDirection: "row", alignItems: "center", gap: 6, minWidth: 0 }}>
@@ -263,8 +297,20 @@ export const ProjectRow = memo(function ProjectRow({ project, ctx }: { project: 
   );
 });
 
-/** The name of a group while it is being created or renamed: Paseo's inline rename field. */
-function NameField({ initial, onSubmit, onCancel }: { initial: string; onSubmit: (name: string) => void; onCancel: () => void }) {
+/** A name being created or renamed: Paseo's inline rename field. */
+function NameField({
+  initial,
+  onSubmit,
+  onCancel,
+  label = "Group name",
+  placeholder = "New group",
+}: {
+  initial: string;
+  onSubmit: (name: string) => void;
+  onCancel: () => void;
+  label?: string;
+  placeholder?: string;
+}) {
   const skin = useSkin();
   const [text, setText] = useState(initial);
   const { colors } = skin.theme;
@@ -278,7 +324,7 @@ function NameField({ initial, onSubmit, onCancel }: { initial: string; onSubmit:
   };
   return (
     <TextInput
-      accessibilityLabel="Group name"
+      accessibilityLabel={label}
       autoFocus
       selectTextOnFocus
       value={text}
@@ -288,7 +334,7 @@ function NameField({ initial, onSubmit, onCancel }: { initial: string; onSubmit:
       onKeyPress={(event) => {
         if ((event as { nativeEvent?: { key?: string } }).nativeEvent?.key === "Escape") finish(false);
       }}
-      placeholder="New group"
+      placeholder={placeholder}
       placeholderTextColor={colors.foregroundMuted}
       autoCapitalize="none"
       autoCorrect={false}

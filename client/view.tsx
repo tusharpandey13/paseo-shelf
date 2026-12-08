@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react";
 import { Pressable, Text, View } from "react-native";
-import { useWorkspaces, type PluginSidebarViewProps, type WorkspaceRef } from "@getpaseo/plugin/client";
+import { usePaseo, useWorkspaces, type PluginSidebarViewProps, type WorkspaceRef } from "@getpaseo/plugin/client";
 import { FlatList, Icon, useToast } from "@getpaseo/plugin/client/ui";
 import type { Op } from "../shared/ops";
 import { GROUP_COLORS, type Group, type GroupColor } from "../shared/schema";
@@ -336,6 +336,8 @@ function ShelfBody({ view }: { view: PluginSidebarViewProps }) {
   }, [projectOrder]);
 
   const openMenuAt = useCallback((next: MenuState) => setMenu(next), []);
+  const [renamingWorkspace, setRenamingWorkspace] = useState<string | null>(null);
+  const paseoApi = usePaseo();
 
   const rowContext = useMemo<RowCtx>(
     () => ({
@@ -357,8 +359,18 @@ function ShelfBody({ view }: { view: PluginSidebarViewProps }) {
       openNew: (project) => {
         if (project.refs[0]) view.navigation.openProject(project.refs[0]);
       },
+      openWorkspaceMenu: (reference, anchor) => openMenuAt({ kind: "workspace", reference, anchor }),
+      renamingWorkspace,
+      finishWorkspaceRename: (reference, title) => {
+        setRenamingWorkspace(null);
+        if (title === null) return;
+        paseoApi.workspaces
+          .ref(reference)
+          .setTitle(title)
+          .catch((error: unknown) => toast.show(`Could not rename: ${error instanceof Error ? error.message : String(error)}`, { variant: "warning", durationMs: 8000 }));
+      },
     }),
-    [view, display, badge, statuses, expanded, tree, selection, projectOrder, toast, toggleIn, openMenuAt],
+    [view, display, badge, statuses, expanded, tree, selection, projectOrder, toast, toggleIn, openMenuAt, renamingWorkspace, paseoApi],
   );
 
   const menuContext = useMemo<MenuContext>(
@@ -380,6 +392,7 @@ function ShelfBody({ view }: { view: PluginSidebarViewProps }) {
       },
       renameGroup: (group) => setNaming({ groupId: group.id, projectIds: [] }),
       openProject: rowContext.openNew,
+      renameWorkspace: (reference) => setRenamingWorkspace(reference.key),
     }),
     [store, hosts, run, mode, rowContext.openNew],
   );
