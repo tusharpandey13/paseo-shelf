@@ -1,9 +1,9 @@
-import { memo, useState, type ReactNode, type RefObject } from "react";
+import { memo, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
 import { useWorkspace, type PluginSidebarViewProps, type WorkspaceRef } from "@getpaseo/plugin/client";
 import { Icon, TextInput } from "@getpaseo/plugin/client/ui";
 import type { Display, Group } from "../shared/schema";
-import { Checkbox, HOST_ICON_NAME, HostBadge, IconBtn, IDENTITY, Lead, PressRow, ProjectName, Tile, tint, useHovered, useSkin } from "./kit";
+import { Checkbox, HOST_ICON_NAME, type Anchor, HostBadge, IconBtn, IDENTITY, Lead, PressRow, ProjectName, Tile, tint, useHovered, useSkin } from "./kit";
 import type { ShelfHost, ShelfProject } from "./model";
 import type { Selection } from "./selection";
 import { ALERT_SIZE, FILLED_DOT, ringOffset, StatusRing, statusDotColor } from "./status";
@@ -28,10 +28,15 @@ export interface RowCtx {
   selection: Selection;
   pressProject(project: ShelfProject, event: unknown): void;
   selectProject(project: ShelfProject): void;
-  openProjectMenu(project: ShelfProject, anchor?: RefObject<unknown>): void;
+  openProjectMenu(project: ShelfProject, anchor?: Anchor): void;
+  /** The project id or workspace key whose menu is open; its row keeps the hover wash. */
+  menuFor: string | null;
+  /** The project being renamed in place, if any. */
+  renamingProject: string | null;
+  finishProjectRename(project: ShelfProject, name: string | null): void;
   openNew(project: ShelfProject): void;
   /** Paseo's workspace menu: ⋮, right-click, or long press by touch. */
-  openWorkspaceMenu(reference: WorkspaceRef, anchor?: RefObject<unknown>): void;
+  openWorkspaceMenu(reference: WorkspaceRef, anchor?: Anchor): void;
   /** The key of the workspace being renamed in place, if any. */
   renamingWorkspace: string | null;
   finishWorkspaceRename(reference: WorkspaceRef, title: string | null): void;
@@ -110,7 +115,7 @@ function WorkspaceTitle({ text }: { text: string }) {
  * The end of a workspace's title line: last activity, which gives way to ⋮ while a pointer hovers the row, as in
  * Paseo. Touch clients keep the time and open the menu by long press.
  */
-function WorkspaceTrailing({ when, title, onMenu }: { when: string; title: string; onMenu: (anchor: RefObject<unknown>) => void }) {
+function WorkspaceTrailing({ when, title, onMenu }: { when: string; title: string; onMenu: (anchor: Anchor) => void }) {
   const skin = useSkin();
   const hovered = useHovered();
   if (hovered && !skin.native) {
@@ -156,7 +161,8 @@ export function WorkspaceRow({
       label={`Open workspace ${title}`}
       selected={selected}
       onPress={() => ctx.view.navigation.openWorkspace(reference)}
-      onSecondary={() => ctx.openWorkspaceMenu(reference)}
+      onSecondary={(point) => ctx.openWorkspaceMenu(reference, point)}
+      active={ctx.menuFor === reference.key}
       onLongPress={skin.native ? () => ctx.openWorkspaceMenu(reference) : undefined}
       style={{
         minHeight: skin.rowHeight,
@@ -259,14 +265,25 @@ export const ProjectRow = memo(function ProjectRow({ project, ctx }: { project: 
         selected={checked}
         onPress={(event) => ctx.pressProject(project, event)}
         onLongPress={() => ctx.selectProject(project)}
-        onSecondary={() => ctx.openProjectMenu(project)}
+        onSecondary={(point) => ctx.openProjectMenu(project, point)}
+        active={ctx.menuFor === project.id}
         style={{ minHeight: skin.rowHeight, paddingVertical: skin.rowPad, paddingHorizontal: 8, marginBottom: 4, gap: 8, justifyContent: "space-between" }}
       >
         <Lead>
           <ProjectLead project={project} status={status} selecting={selecting} checked={checked} expanded={open} />
         </Lead>
         <View style={{ flexShrink: 1, minWidth: 0, flexDirection: "row" }}>
-          <ProjectName name={project.name} />
+          {ctx.renamingProject === project.id ? (
+            <NameField
+              initial={project.name}
+              label="Project name"
+              placeholder={project.displayName}
+              onSubmit={(name) => ctx.finishProjectRename(project, name)}
+              onCancel={() => ctx.finishProjectRename(project, null)}
+            />
+          ) : (
+            <ProjectName name={project.name} />
+          )}
         </View>
         <View style={{ flexGrow: 1 }} />
         {/* Only the host's icon, at the far right before the actions; its name is the accessible label. Workspace
@@ -372,7 +389,7 @@ export function GroupRow({
   spaceBefore: boolean;
   editing: boolean;
   onToggle(): void;
-  onMenu?(anchor?: RefObject<unknown>): void;
+  onMenu?(anchor?: Anchor): void;
   onName(name: string): void;
   onCancel(): void;
 }) {
@@ -384,7 +401,7 @@ export function GroupRow({
         label={`${name} group`}
         wash={group ? tint(group.color, skin.dark) : undefined}
         onPress={editing ? undefined : onToggle}
-        onSecondary={group && onMenu ? () => onMenu() : undefined}
+        onSecondary={group && onMenu ? (point) => onMenu(point) : undefined}
         style={{ minHeight: skin.rowHeight, paddingVertical: skin.rowPad, paddingHorizontal: 8, marginBottom: 8, gap: 8, justifyContent: "space-between" }}
       >
         <View style={{ flexDirection: "row", alignItems: "center", gap: 8, flex: 1, minWidth: 0 }}>

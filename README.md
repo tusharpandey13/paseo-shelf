@@ -16,7 +16,7 @@ It keeps Paseo's own list, menus, sizes and wording, and adds a way to sort proj
 | Host badge | Project rows end with their machine's icon when you use more than one host. Workspace rows name the host under the title, as Paseo does. The badge is hidden for the host your device runs on. |
 | Host sections | Display, Grouping, Host shows one section per machine. A disconnected machine stays on screen, dimmed, with the projects it had last time. |
 | Colored groups | Named groups in colors from Paseo's project-tile palette. Ungrouped projects go under Other. Optional rules (path prefix, glob or name) file new projects for you. |
-| Project menu | New workspace, Move to group and Archive project. |
+| Project menu | New workspace, Rename, Copy path, your groups listed inline, and Archive project. |
 | Workspace menu | Paseo's workspace actions: Copy path, Copy branch name, Rename, Pin or Unpin, Archive. |
 | Multi-select | Command-click (Ctrl-click off a Mac), Shift-click or a long press selects projects. The toast offers Group and Archive. |
 | Archived | One searchable list of archived projects, workspaces and agents across your hosts, each with Restore or Unarchive. |
@@ -54,10 +54,12 @@ The Display menu is Paseo's, with a few additions.
 
 ### Project menu
 
-Open it from ⋮ on hover, a right-click, or a long press on a touch screen.
+Open it from ⋮ on hover, a right-click (it opens at the pointer), or a long press on a touch screen.
 
 - **New workspace** opens Paseo's new-workspace flow for the project.
-- **Move to group** lists your groups, Other, and New group…, which adds a group row you name in place.
+- **Rename** gives the project a display name in Shelf, edited in place. Paseo's own project name is unchanged, and **Reset name** goes back to it.
+- **Copy path** copies the project's folder path.
+- **Move to group** lists your groups, Other, and New group… right in the menu; New group… adds a group row you name in place.
 - **Archive project** hides the project in Shelf and lists it under Archived. The dialog can also archive the project's active workspaces through Paseo's own archive; Paseo then removes the worktree checkouts it created for them, as it does for any archived workspace.
 
 Group rows have their own menu: Rename, Color, Auto-filing rules, Move up, Move down and Delete group. Deleting a group returns its projects to Other.
@@ -99,7 +101,7 @@ Shelf contacts no service outside Paseo.
 ## Requirements and limits
 
 - Paseo 0.16.0 or newer. Nesting workspaces under their parent needs a host that reports parent workspaces.
-- The plugin API does not expose project rename, project settings, open in file manager or project removal. Switch to the default view for those.
+- The plugin API does not expose renaming a project in Paseo itself (Shelf's Rename is a display name only), project settings, open in file manager or project removal. Switch to the default view for those.
 - The workspace menu has no Mark as read, labels, open folder or select, for the same reason.
 - Text size does not follow Paseo's Interface size on its own; set Display, Shelf, Text size to match.
 - Groups and hosts reorder with Move up and Move down, not by dragging.

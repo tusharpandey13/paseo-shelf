@@ -5,7 +5,7 @@ describe("schema", () => {
   it("parses an empty object into a complete document", () => {
     const layout = layoutSchema.parse({});
     expect(layout).toEqual({
-      version: 1, mode: "project", hosts: {}, groups: [], placement: {}, archivedProjects: {},
+      version: 1, mode: "project", hosts: {}, groups: [], placement: {}, archivedProjects: {}, projectNames: {},
     });
     expect(localSchema.parse({}).storage).toBe("host");
   });

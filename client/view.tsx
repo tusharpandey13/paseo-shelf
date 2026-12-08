@@ -155,7 +155,7 @@ function ShelfBody({ view }: { view: PluginSidebarViewProps }) {
   const toast = useToast();
   const store = useShelfStore();
   const hosts = useShelfHosts(store.layout);
-  const allProjects = useShelfProjects(hosts, store.local);
+  const allProjects = useShelfProjects(hosts, store.local, store.layout.projectNames);
   useHostSync(store, hosts, allProjects);
   const [page, setPage] = useState<"list" | "archive">("list");
   const [menu, setMenu] = useState<MenuState>(null);
@@ -337,6 +337,8 @@ function ShelfBody({ view }: { view: PluginSidebarViewProps }) {
 
   const openMenuAt = useCallback((next: MenuState) => setMenu(next), []);
   const [renamingWorkspace, setRenamingWorkspace] = useState<string | null>(null);
+  const [renamingProject, setRenamingProject] = useState<string | null>(null);
+  const menuFor = menu?.kind === "project" ? menu.project.id : menu?.kind === "workspace" ? menu.reference.key : null;
   const paseoApi = usePaseo();
 
   const rowContext = useMemo<RowCtx>(
@@ -361,6 +363,13 @@ function ShelfBody({ view }: { view: PluginSidebarViewProps }) {
       },
       openWorkspaceMenu: (reference, anchor) => openMenuAt({ kind: "workspace", reference, anchor }),
       renamingWorkspace,
+      menuFor,
+      renamingProject,
+      finishProjectRename: (project, name) => {
+        setRenamingProject(null);
+        // Typing the original name back clears the Shelf name.
+        if (name !== null) void run({ type: "renameProject", projectId: project.id, name: name === project.displayName ? null : name });
+      },
       finishWorkspaceRename: (reference, title) => {
         setRenamingWorkspace(null);
         if (title === null) return;
@@ -370,7 +379,7 @@ function ShelfBody({ view }: { view: PluginSidebarViewProps }) {
           .catch((error: unknown) => toast.show(`Could not rename: ${error instanceof Error ? error.message : String(error)}`, { variant: "warning", durationMs: 8000 }));
       },
     }),
-    [view, display, badge, statuses, expanded, tree, selection, projectOrder, toast, toggleIn, openMenuAt, renamingWorkspace, paseoApi],
+    [view, display, badge, statuses, expanded, tree, selection, projectOrder, toast, toggleIn, openMenuAt, renamingWorkspace, paseoApi, menuFor, renamingProject, run],
   );
 
   const menuContext = useMemo<MenuContext>(
@@ -393,6 +402,7 @@ function ShelfBody({ view }: { view: PluginSidebarViewProps }) {
       renameGroup: (group) => setNaming({ groupId: group.id, projectIds: [] }),
       openProject: rowContext.openNew,
       renameWorkspace: (reference) => setRenamingWorkspace(reference.key),
+      renameProject: (project) => setRenamingProject(project.id),
     }),
     [store, hosts, run, mode, rowContext.openNew],
   );
@@ -439,7 +449,7 @@ function ShelfBody({ view }: { view: PluginSidebarViewProps }) {
             onPress={item.onPress}
             dim={item.dim}
             onLongPress={item.host ? () => openMenuAt({ kind: "host", host: item.host as ShelfHost }) : undefined}
-            onSecondary={item.host ? () => openMenuAt({ kind: "host", host: item.host as ShelfHost }) : undefined}
+            onSecondary={item.host ? (point) => openMenuAt({ kind: "host", host: item.host as ShelfHost, anchor: point }) : undefined}
             trailing={
               item.display ? (
                 <IconBtn name="Settings2" label="Display preferences" box={skin.compact ? 36 : 28} alwaysVisible onPress={(anchor) => openMenuAt({ kind: "display", anchor })} />

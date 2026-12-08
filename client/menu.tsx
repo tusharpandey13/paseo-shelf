@@ -1,7 +1,7 @@
 import { createContext, useContext, useEffect, useState, type ReactNode, type RefObject } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Icon, Modal, ScrollView } from "@getpaseo/plugin/client/ui";
-import { FILL_STYLE, useSkin } from "./kit";
+import { FILL_STYLE, isPoint, useSkin, type Anchor } from "./kit";
 
 /** The view's root, so a popover can place itself against the sidebar slot it lives in. */
 export const RootContext = createContext<RefObject<unknown> | null>(null);
@@ -28,17 +28,48 @@ function measure(ref: RefObject<unknown> | null | undefined): Promise<Box | null
 interface Place {
   top?: number;
   bottom?: number;
-  right: number;
+  right?: number;
+  left?: number;
   maxHeight: number;
 }
 
-/** Below the anchor, with the menu's right edge on the anchor's right edge (Paseo's "align end"). */
-function usePlace(anchor: RefObject<unknown> | null | undefined, width: number): Place {
+/** A right-click menu: its top-left corner at the pointer, upward in the lower half, kept inside the list. */
+export function placeAtPoint(point: { x: number; y: number }, root: Box, width: number): Place {
+  const left = Math.min(Math.max(8, point.x - root.x), Math.max(8, root.width - width - 8));
+  const y = point.y - root.y;
+  if (y > root.height / 2) {
+    const bottom = Math.max(4, root.height - y);
+    return { bottom, left, maxHeight: Math.max(160, root.height - bottom - 8) };
+  }
+  const top = Math.max(4, y);
+  return { top, left, maxHeight: Math.max(160, root.height - top - 8) };
+}
+
+/**
+ * A button anchor: below it, with the menu's right edge on the button's right edge (Paseo's "align end"). A
+ * pointer anchor (right-click): the menu's top-left corner at the pointer, as a context menu opens. Either flips
+ * upward in the lower half of the list and stays inside it.
+ */
+function usePlace(anchor: Anchor | null | undefined, width: number): Place | null {
   const root = useContext(RootContext);
-  const [place, setPlace] = useState<Place>({ top: 40, right: 8, maxHeight: 600 });
+  const [place, setPlace] = useState<Place | null>(null);
+  const pointX = isPoint(anchor) ? anchor.x : null;
+  const pointY = isPoint(anchor) ? anchor.y : null;
   useEffect(() => {
     let live = true;
-    void Promise.all([measure(anchor), measure(root)]).then(([a, r]) => {
+    if (pointX !== null && pointY !== null) {
+      void measure(root).then((r) => {
+        if (!live) return;
+        setPlace(r ? placeAtPoint({ x: pointX, y: pointY }, r, width) : { top: 40, right: 8, maxHeight: 600 });
+      });
+      return () => {
+        live = false;
+      };
+    }
+    const ref = isPoint(anchor) ? null : anchor;
+    void Promise.all([measure(ref), measure(root)]).then(([a, r]) => {
+      if (!live) return;
+      if (!a || !r) return setPlace({ top: 40, right: 8, maxHeight: 600 });
       if (!live || !a || !r) return;
       const right = Math.min(Math.max(8, r.x + r.width - (a.x + a.width)), Math.max(8, r.width - width - 8));
       if (a.y + a.height / 2 > r.y + r.height / 2) {
@@ -53,7 +84,7 @@ function usePlace(anchor: RefObject<unknown> | null | undefined, width: number):
     return () => {
       live = false;
     };
-  }, [anchor, root]);
+  }, [anchor, pointX, pointY, root, width]);
   return place;
 }
 
@@ -70,7 +101,7 @@ export function MenuLayer({
 }: {
   title: string;
   width: number;
-  anchor?: RefObject<unknown> | null;
+  anchor?: Anchor | null;
   onClose: () => void;
   children: ReactNode;
 }) {
@@ -91,11 +122,14 @@ export function MenuLayer({
         accessibilityLabel={title}
         style={{
           position: "absolute",
-          top: place.top,
-          bottom: place.bottom,
-          right: place.right,
+          top: place?.top,
+          bottom: place?.bottom,
+          right: place?.right,
+          left: place?.left,
           width,
-          maxHeight: place.maxHeight,
+          maxHeight: place?.maxHeight ?? 600,
+          // Hidden until placed, so it never flashes at a default spot first.
+          opacity: place ? 1 : 0,
           overflow: "hidden",
           paddingVertical: 4,
           borderRadius: 8,
@@ -186,6 +220,16 @@ export function MenuItem({
 export function MenuSeparator() {
   const { colors } = useSkin().theme;
   return <View style={{ height: 1, marginVertical: 4, backgroundColor: colors.border }} />;
+}
+
+/** A small label above a run of items, as Paseo's menus title a section. */
+export function MenuHeading({ title }: { title: string }) {
+  const skin = useSkin();
+  return (
+    <Text style={[skin.small, { paddingHorizontal: 10, paddingTop: 6, paddingBottom: 2 }]} numberOfLines={1}>
+      {title}
+    </Text>
+  );
 }
 
 /** The first row of a drilled-in page: a way back to the page above. */

@@ -74,6 +74,8 @@ export const layoutSchema = z.looseObject({
   groups: z.array(groupSchema).default([]),
   placement: z.record(z.string(), z.string()).default({}),
   archivedProjects: z.record(z.string(), archivedProjectSchema).default({}),
+  /** Display names the user gave projects in Shelf. Paseo's own project name is unchanged. */
+  projectNames: z.record(z.string(), z.string().max(80)).default({}),
 });
 export type Layout = z.infer<typeof layoutSchema>;
 

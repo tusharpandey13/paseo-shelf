@@ -58,7 +58,7 @@ export function useShelfHosts(layout: Layout): ShelfHost[] {
 }
 
 /** Live projects from online hosts plus cached rows for hosts that dropped out. */
-export function useShelfProjects(hosts: ShelfHost[], local: Local): ShelfProject[] {
+export function useShelfProjects(hosts: ShelfHost[], local: Local, names: Readonly<Record<string, string>> = {}): ShelfProject[] {
   const groups = useProjects({ groupBy: groupByIdentity });
   return useMemo(() => {
     const result: ShelfProject[] = [];
@@ -73,7 +73,7 @@ export function useShelfProjects(hosts: ShelfHost[], local: Local): ShelfProject
         hostId,
         rootPath: group.key.slice(hostId.length + 1),
         displayName: group.title ?? group.key,
-        name: group.title ?? group.key,
+        name: names[group.key] ?? group.title ?? group.key,
         refs: group.items,
         live: true,
       });
@@ -87,14 +87,14 @@ export function useShelfProjects(hosts: ShelfHost[], local: Local): ShelfProject
           hostId: host.id,
           rootPath: cached.rootPath,
           displayName: cached.displayName,
-          name: cached.displayName,
+          name: names[cached.id] ?? cached.displayName,
           refs: [],
           live: false,
         });
       }
     }
     return result.sort((a, b) => a.name.localeCompare(b.name) || a.id.localeCompare(b.id));
-  }, [groups, hosts, local.cache]);
+  }, [groups, hosts, local.cache, names]);
 }
 
 export interface Section {

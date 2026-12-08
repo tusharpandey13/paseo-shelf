@@ -119,15 +119,54 @@ export function tint(color: GroupColor, dark: boolean): string {
 const HoverContext = createContext(false);
 export const useHovered = () => useContext(HoverContext);
 
+/** A window position, for a menu opened by right-click. */
+export interface Point {
+  x: number;
+  y: number;
+}
+/** What a menu is placed against: the button that opened it, or the pointer. */
+export type Anchor = RefObject<unknown> | Point;
+
+export function isPoint(anchor: Anchor | null | undefined): anchor is Point {
+  return Boolean(anchor) && typeof (anchor as Point).x === "number" && typeof (anchor as Point).y === "number";
+}
+
+/** The pointer's window position from a web mouse event, if it has one. */
+export function pointOf(event: unknown): Point | undefined {
+  const e = event as { nativeEvent?: { clientX?: number; clientY?: number }; clientX?: number; clientY?: number } | undefined;
+  const x = e?.nativeEvent?.clientX ?? e?.clientX;
+  const y = e?.nativeEvent?.clientY ?? e?.clientY;
+  return typeof x === "number" && typeof y === "number" ? { x, y } : undefined;
+}
+
+/** Right-click handler: the browser's own menu stays closed, ours opens at the pointer. */
+const contextMenu = (open: (point?: Point) => void) => ({
+  onContextMenu: (event: { preventDefault?: () => void }) => {
+    event.preventDefault?.();
+    open(pointOf(event));
+  },
+});
+
+/**
+ * Hover from the browser's pointerenter and pointerleave, which a button inside the row cannot interrupt. The
+ * Pressable hover callbacks fire a leave when the pointer moves onto a nested button, so the row lost its wash.
+ */
+function useRowHover(): [boolean, { onPointerEnter: () => void; onPointerLeave: () => void }] {
+  const [hovered, setHovered] = useState(false);
+  return [hovered, { onPointerEnter: () => setHovered(true), onPointerLeave: () => setHovered(false) }];
+}
+
 const FILL: ViewStyle = { position: "absolute", left: 0, right: 0, top: 0, bottom: 0 };
 
 export interface PressRowProps {
   label: string;
   onPress?: (event: unknown) => void;
   onLongPress?: () => void;
-  /** Right-click on the web. */
-  onSecondary?: () => void;
+  /** Right-click on the web, with the pointer's position. */
+  onSecondary?: (point?: Point) => void;
   selected?: boolean;
+  /** Its menu is open: keep the hover wash while the pointer is on the menu. */
+  active?: boolean;
   disabled?: boolean;
   style?: StyleProp<ViewStyle>;
   /** Fill drawn under the hover and selected washes, as a group row's tint. */
@@ -140,12 +179,11 @@ export interface PressRowProps {
  * A sidebar row: Paseo's hover and selected washes (the foreground color at low opacity, so they
  * work on any sidebar color), a long-press for touch and a right-click for the pointer.
  */
-export function PressRow({ label, onPress, onLongPress, onSecondary, selected, disabled, style, wash, radius = 8, children }: PressRowProps) {
+export function PressRow({ label, onPress, onLongPress, onSecondary, selected, active, disabled, style, wash, radius = 8, children }: PressRowProps) {
   const skin = useSkin();
-  const [hovered, setHovered] = useState(false);
-  const extra = onSecondary
-    ? { onContextMenu: (event: { preventDefault?: () => void }) => { event.preventDefault?.(); onSecondary(); } }
-    : {};
+  const [pointerIn, hoverProps] = useRowHover();
+  const hovered = pointerIn || Boolean(active);
+  const extra = onSecondary ? contextMenu(onSecondary) : {};
   return (
     <Pressable
       accessibilityRole="button"
@@ -155,8 +193,7 @@ export function PressRow({ label, onPress, onLongPress, onSecondary, selected, d
       onPress={onPress}
       onLongPress={onLongPress}
       delayLongPress={350}
-      onHoverIn={() => setHovered(true)}
-      onHoverOut={() => setHovered(false)}
+      {...hoverProps}
       style={[{ position: "relative", flexDirection: "row", alignItems: "center", borderRadius: radius }, style]}
       {...extra}
     >
@@ -330,7 +367,7 @@ export function SectionHeader({
   icon?: string;
   onPress?: () => void;
   onLongPress?: () => void;
-  onSecondary?: () => void;
+  onSecondary?: (point?: Point) => void;
   collapsed?: boolean;
   trailing?: ReactNode;
   label?: string;
@@ -338,7 +375,7 @@ export function SectionHeader({
 }) {
   const skin = useSkin();
   const { colors } = skin.theme;
-  const [hovered, setHovered] = useState(false);
+  const [hovered, hoverProps] = useRowHover();
   // As in Paseo's section header: the chevron shows on hover, and always on native or compact layouts.
   const showChevron = hovered || skin.native || skin.compact;
   const body = (
@@ -359,10 +396,9 @@ export function SectionHeader({
           accessibilityState={{ expanded: !collapsed }}
           onPress={onPress}
           onLongPress={onLongPress}
-          onHoverIn={() => setHovered(true)}
-          onHoverOut={() => setHovered(false)}
+          {...hoverProps}
           style={{ flexShrink: 1 }}
-          {...(onSecondary ? { onContextMenu: (event: { preventDefault?: () => void }) => { event.preventDefault?.(); onSecondary(); } } : {})}
+          {...(onSecondary ? contextMenu(onSecondary) : {})}
         >
           {body}
         </Pressable>

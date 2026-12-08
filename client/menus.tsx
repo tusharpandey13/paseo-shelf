@@ -1,22 +1,22 @@
-import { useState, type RefObject } from "react";
+import { useState } from "react";
 import { usePaseo, useWorkspace, type WorkspaceRef } from "@getpaseo/plugin/client";
 import { copyText, useToast } from "@getpaseo/plugin/client/ui";
-import { MenuBack, MenuItem, MenuLayer, MenuSeparator } from "./menu";
+import { MenuBack, MenuHeading, MenuItem, MenuLayer, MenuSeparator } from "./menu";
 import { sortedGroups } from "../shared/identity";
 import { DEFAULT_TEXT_SIZE, GROUP_COLORS, HOST_ICONS, OTHER, TEXT_SIZE_MAX, TEXT_SIZE_MIN, type Group, type HostIcon, type Mode, type Sort, type TitleMode } from "../shared/schema";
 import type { Op } from "../shared/ops";
-import { HOST_ICON_NAME, IDENTITY } from "./kit";
+import { HOST_ICON_NAME, IDENTITY, type Anchor } from "./kit";
 import { hostName, type ShelfHost, type ShelfProject } from "./model";
 import type { ShelfStore } from "./store";
 
 export type MenuState =
   | null
-  | { kind: "display"; anchor?: RefObject<unknown> }
-  | { kind: "project"; project: ShelfProject; anchor?: RefObject<unknown> }
-  | { kind: "group"; group: Group; anchor?: RefObject<unknown> }
-  | { kind: "host"; host: ShelfHost; anchor?: RefObject<unknown> }
-  | { kind: "pick"; projectIds: string[]; anchor?: RefObject<unknown> }
-  | { kind: "workspace"; reference: WorkspaceRef; anchor?: RefObject<unknown> };
+  | { kind: "display"; anchor?: Anchor }
+  | { kind: "project"; project: ShelfProject; anchor?: Anchor }
+  | { kind: "group"; group: Group; anchor?: Anchor }
+  | { kind: "host"; host: ShelfHost; anchor?: Anchor }
+  | { kind: "pick"; projectIds: string[]; anchor?: Anchor }
+  | { kind: "workspace"; reference: WorkspaceRef; anchor?: Anchor };
 
 export type DialogState =
   | null
@@ -40,6 +40,8 @@ export interface MenuContext {
   openProject(project: ShelfProject): void;
   /** Start renaming a workspace in place. */
   renameWorkspace(reference: WorkspaceRef): void;
+  /** Start renaming a project in place (a display name Shelf keeps; Paseo has no project rename). */
+  renameProject(project: ShelfProject): void;
 }
 
 export const GROUPING_LABEL: Record<Mode, string> = { project: "Project", status: "Status", groups: "Groups", host: "Host" };
@@ -54,7 +56,7 @@ type Page = string;
 const TEXT_SIZES = Array.from({ length: TEXT_SIZE_MAX - TEXT_SIZE_MIN + 1 }, (_, i) => TEXT_SIZE_MIN + i);
 
 /** Paseo's Display menu with Groups and Host added to Grouping. Pages replace each other in place. */
-export function DisplayMenu({ ctx, anchor }: { ctx: MenuContext; anchor?: RefObject<unknown> }) {
+export function DisplayMenu({ ctx, anchor }: { ctx: MenuContext; anchor?: Anchor }) {
   const [page, setPage] = useState<Page>("root");
   const { store, hosts } = ctx;
   const display = store.local.display;
@@ -221,23 +223,37 @@ function GroupChoices({ ctx, projectIds, current }: { ctx: MenuContext; projectI
 }
 
 /** The project's ⋮ and right-click menu. */
-export function ProjectMenu({ ctx, project, anchor }: { ctx: MenuContext; project: ShelfProject; anchor?: RefObject<unknown> }) {
-  const [page, setPage] = useState<Page>("root");
+export function ProjectMenu({ ctx, project, anchor }: { ctx: MenuContext; project: ShelfProject; anchor?: Anchor }) {
+  const toast = useToast();
   const current = ctx.store.layout.placement[project.id];
-  const groups = ctx.store.layout.groups;
-  const currentGroup = groups.find((group) => group.id === current);
-  if (page === "move") {
-    return (
-      <MenuLayer title="Move to group" width={220} anchor={anchor} onClose={ctx.close}>
-        <MenuBack title="Move to group" onPress={() => setPage("root")} />
-        <GroupChoices ctx={ctx} projectIds={[project.id]} current={current} />
-      </MenuLayer>
-    );
-  }
+  const renamed = Boolean(ctx.store.layout.projectNames[project.id]);
   return (
-    <MenuLayer title="Project actions" width={220} anchor={anchor} onClose={ctx.close}>
+    <MenuLayer title="Project actions" width={240} anchor={anchor} onClose={ctx.close}>
       <MenuItem label="New workspace" icon="Plus" disabled={!project.live} onPress={() => { ctx.close(); ctx.openProject(project); }} />
-      <MenuItem label="Move to group" icon="FolderInput" chevron value={currentGroup?.name ?? (current === OTHER ? "Other" : undefined)} onPress={() => setPage("move")} />
+      <MenuItem label="Rename" icon="Pencil" onPress={() => { ctx.close(); ctx.renameProject(project); }} />
+      {renamed ? (
+        <MenuItem
+          label={`Reset name to ${project.displayName}`}
+          icon="RotateCcw"
+          onPress={() => { ctx.close(); void ctx.run({ type: "renameProject", projectId: project.id, name: null }); }}
+        />
+      ) : null}
+      <MenuItem
+        label="Copy path"
+        icon="Copy"
+        onPress={() => {
+          ctx.close();
+          copyText(project.rootPath).then(
+            () => toast.show("Path copied.", { variant: "success" }),
+            (error: unknown) => toast.show(`Could not copy the path: ${error instanceof Error ? error.message : String(error)}`, { variant: "warning" }),
+          );
+        }}
+      />
+      <MenuSeparator />
+      {/* Groups are listed here rather than behind a submenu: one click files the project. */}
+      <MenuHeading title="Move to group" />
+      <GroupChoices ctx={ctx} projectIds={[project.id]} current={current} />
+      <MenuSeparator />
       <MenuItem label="Archive project" icon="Archive" onPress={() => { ctx.close(); ctx.openDialog({ kind: "archiveProject", project }); }} />
     </MenuLayer>
   );
@@ -247,7 +263,7 @@ export function ProjectMenu({ ctx, project, anchor }: { ctx: MenuContext; projec
  * Paseo's workspace menu, with the items a plugin can carry out: copy path, copy branch name, rename, pin and
  * archive. Mark as read, labels, open folder and select need app internals, so they are absent.
  */
-export function WorkspaceMenu({ ctx, reference, anchor }: { ctx: MenuContext; reference: WorkspaceRef; anchor?: RefObject<unknown> }) {
+export function WorkspaceMenu({ ctx, reference, anchor }: { ctx: MenuContext; reference: WorkspaceRef; anchor?: Anchor }) {
   const workspace = useWorkspace(reference);
   const paseo = usePaseo();
   const toast = useToast();
@@ -276,7 +292,7 @@ export function WorkspaceMenu({ ctx, reference, anchor }: { ctx: MenuContext; re
 }
 
 /** The Group button of the selection toast. */
-export function PickMenu({ ctx, projectIds, anchor }: { ctx: MenuContext; projectIds: string[]; anchor?: RefObject<unknown> }) {
+export function PickMenu({ ctx, projectIds, anchor }: { ctx: MenuContext; projectIds: string[]; anchor?: Anchor }) {
   return (
     <MenuLayer title="Group" width={220} anchor={anchor} onClose={ctx.close}>
       <GroupChoices ctx={ctx} projectIds={projectIds} />
@@ -285,7 +301,7 @@ export function PickMenu({ ctx, projectIds, anchor }: { ctx: MenuContext; projec
 }
 
 /** A group's ⋮ menu: rename, color, rules, order and delete. */
-export function GroupMenu({ ctx, group, anchor }: { ctx: MenuContext; group: Group; anchor?: RefObject<unknown> }) {
+export function GroupMenu({ ctx, group, anchor }: { ctx: MenuContext; group: Group; anchor?: Anchor }) {
   const [page, setPage] = useState<Page>("root");
   const groups = sortedGroups(ctx.store.layout.groups);
   const index = groups.findIndex((item) => item.id === group.id);
@@ -320,7 +336,7 @@ export function GroupMenu({ ctx, group, anchor }: { ctx: MenuContext; group: Gro
 }
 
 /** A host section's menu: its name, icon and place in the order. */
-export function HostMenu({ ctx, host, anchor }: { ctx: MenuContext; host: ShelfHost; anchor?: RefObject<unknown> }) {
+export function HostMenu({ ctx, host, anchor }: { ctx: MenuContext; host: ShelfHost; anchor?: Anchor }) {
   const ids = ctx.hosts.map((item) => item.id);
   return (
     <MenuLayer title={hostName(host)} width={220} anchor={anchor} onClose={ctx.close}>

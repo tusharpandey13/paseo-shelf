@@ -10,6 +10,7 @@ import { sortedGroups } from "./identity";
 export type Op =
   | { type: "createGroup"; id: string; name: string; color: GroupColor }
   | { type: "renameGroup"; id: string; name: string }
+  | { type: "renameProject"; projectId: string; name: string | null }
   | { type: "recolorGroup"; id: string; color: GroupColor }
   | { type: "moveGroup"; id: string; delta: -1 | 1 }
   | { type: "collapseGroup"; id: string; collapsed: boolean }
@@ -135,6 +136,12 @@ export function applyOp(input: Layout, op: Op): Layout {
     }
     case "unarchiveProject": {
       delete layout.archivedProjects[op.projectId];
+      break;
+    }
+    case "renameProject": {
+      const name = op.name?.trim().slice(0, 80) ?? "";
+      if (name === "") delete layout.projectNames[op.projectId];
+      else layout.projectNames[op.projectId] = name;
       break;
     }
     case "setMode": {

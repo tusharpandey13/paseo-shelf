@@ -2,6 +2,7 @@ import { act, create, type ReactTestRenderer, type ReactTestInstance } from "rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ShelfView } from "../client/view";
 import { splitOwnerRepo, tileLetter, typeRamp } from "../client/kit";
+import { placeAtPoint } from "../client/menu";
 import { notify, resetWorld, world } from "./harness/client";
 import { toasts } from "./harness/ui";
 import { archiveCacheSchema } from "../shared/schema";
@@ -289,6 +290,46 @@ describe("host badge", () => {
   });
 });
 
+describe("menus at the pointer and project rename", () => {
+  const alphaRow = () => byLabel("alpha").find((n) => typeof n.props.onPress === "function")!;
+  const rightClick = (node: any, x = 120, y = 90) => act(async () => node.props.onContextMenu({ preventDefault() {}, nativeEvent: { clientX: x, clientY: y } }));
+
+  it("a right-click menu opens with its corner at the pointer, upward in the lower half, inside the list", () => {
+    const root = { x: 0, y: 0, width: 300, height: 800 };
+    expect(placeAtPoint({ x: 120, y: 90 }, root, 240)).toMatchObject({ top: 90, left: 52 });
+    expect(placeAtPoint({ x: 20, y: 90 }, root, 240)).toMatchObject({ left: 20 });
+    expect(placeAtPoint({ x: 120, y: 700 }, root, 240)).toMatchObject({ bottom: 100 });
+  });
+
+  it("right-click passes the pointer to the menu and keeps the row highlighted while it is open", async () => {
+    await mount();
+    await rightClick(alphaRow());
+    expect(has("Project actions")).toBe(true);
+    const washes = alphaRow().findAll((n) => (n.type as unknown) === "View" && n.props.pointerEvents === "none");
+    expect(washes.length).toBeGreaterThan(0);
+  });
+
+  it("row hover follows pointer enter and leave, not the Pressable hover callbacks", async () => {
+    await mount();
+    expect(typeof alphaRow().props.onPointerEnter).toBe("function");
+    expect(alphaRow().props.onHoverOut).toBeUndefined();
+  });
+
+  it("the project menu lists groups inline and renames a project in place, with a way back", async () => {
+    await mount();
+    await rightClick(alphaRow());
+    for (const label of ["New workspace", "Rename", "Copy path", "Other", "New group…", "Archive project"]) expect(has(label), label).toBe(true);
+    await press("Rename");
+    await act(async () => byLabel("Project name")[0].props.onChangeText("Alpha app"));
+    await act(async () => byLabel("Project name")[0].props.onSubmitEditing());
+    expect(saved("layout").projectNames).toMatchObject({ "mac:/work/alpha": "Alpha app" });
+    expect(texts()).toContain("Alpha app");
+    await rightClick(byLabel("Alpha app").find((n) => typeof n.props.onPress === "function")!);
+    await press("Reset name to alpha");
+    expect(saved("layout").projectNames).toEqual({});
+  });
+});
+
 describe("workspace menu", () => {
   const pinnedRow = () => byLabel("Open workspace pinned-one").find((n) => typeof n.props.onPress === "function")!;
   beforeEach(() => {
@@ -305,7 +346,7 @@ describe("workspace menu", () => {
   it("shows ⋮ in place of the time while the row is hovered", async () => {
     await mount();
     expect(has("Actions for pinned-one")).toBe(false);
-    await act(async () => pinnedRow().props.onHoverIn());
+    await act(async () => pinnedRow().props.onPointerEnter());
     expect(has("Actions for pinned-one")).toBe(true);
     await press("Actions for pinned-one");
     expect(has("Workspace actions")).toBe(true);
@@ -402,7 +443,6 @@ describe("Display menu", () => {
 describe("groups", () => {
   async function fileAlphaIntoNewGroup(name: string) {
     await press("Actions for alpha");
-    await press("Move to group");
     await press("New group…");
     await type("Group name", name);
     await submit("Group name");
@@ -423,7 +463,6 @@ describe("groups", () => {
     await mount();
     await fileAlphaIntoNewGroup("One");
     await press("Actions for beta");
-    await press("Move to group");
     await press("New group…");
     await type("Group name", "Two");
     await submit("Group name");
@@ -441,7 +480,6 @@ describe("groups", () => {
     seedGroups();
     await mount();
     await press("Actions for beta");
-    await press("Move to group");
     await press("Personal");
     expect(saved("layout").placement["mac:/work/beta"]).toBe("g2");
   });
@@ -450,7 +488,6 @@ describe("groups", () => {
     seedGroups({ "mac:/work/beta": "g1" });
     await mount();
     await press("Actions for beta");
-    await press("Move to group");
     await press("Other");
     expect(saved("layout").placement["mac:/work/beta"]).toBe("");
   });
@@ -505,7 +542,6 @@ describe("groups", () => {
   it("J11: the same flow works with the compact layout and touch-only controls", async () => {
     await mount(true);
     await press("Actions for alpha");
-    await press("Move to group");
     await press("New group…");
     await type("Group name", "Phone");
     await submit("Group name");
@@ -1318,7 +1354,7 @@ describe("owner review: row details", () => {
     notify();
     await mount();
     expect(iconNames(byLabel("Pinned")[0]).filter((n) => n.startsWith("Chevron"))).toEqual([]);
-    await act(async () => byLabel("Pinned")[0].props.onHoverIn());
+    await act(async () => byLabel("Pinned")[0].props.onPointerEnter());
     expect(iconNames(byLabel("Pinned")[0]).filter((n) => n.startsWith("Chevron"))).toEqual(["ChevronDown"]);
     await act(async () => tree.unmount());
     await mount(true);
