@@ -2,7 +2,7 @@ import { act, create, type ReactTestRenderer, type ReactTestInstance } from "rea
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ShelfView } from "../client/view";
 import { splitOwnerRepo, tileLetter, typeRamp } from "../client/kit";
-import { placeAtPoint } from "../client/menu";
+import { outsidePress, placeAtPoint } from "../client/menu";
 import { notify, resetWorld, world } from "./harness/client";
 import { toasts } from "./harness/ui";
 import { archiveCacheSchema } from "../shared/schema";
@@ -307,6 +307,14 @@ describe("menus at the pointer and project rename", () => {
     expect(has("Project actions")).toBe(true);
     const washes = alphaRow().findAll((n) => (n.type as unknown) === "View" && n.props.pointerEvents === "none");
     expect(washes.length).toBeGreaterThan(0);
+  });
+
+  it("a press anywhere outside the menu closes it; on the sidebar it is swallowed, elsewhere it goes through", () => {
+    const panel = { contains: (t: unknown) => t === "menu-item" };
+    const root = { contains: (t: unknown) => t === "menu-item" || t === "project-row" };
+    expect(outsidePress("menu-item", panel, root)).toBe("ignore");
+    expect(outsidePress("project-row", panel, root)).toBe("close-swallow");
+    expect(outsidePress("paseo-chat", panel, root)).toBe("close");
   });
 
   it("row hover follows pointer enter and leave, not the Pressable hover callbacks", async () => {

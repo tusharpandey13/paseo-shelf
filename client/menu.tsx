@@ -1,4 +1,4 @@
-import { createContext, useContext, useEffect, useState, type ReactNode, type RefObject } from "react";
+import { createContext, useContext, useEffect, useRef, useState, type ReactNode, type RefObject } from "react";
 import { Pressable, Text, View } from "react-native";
 import { Icon, Modal, ScrollView } from "@getpaseo/plugin/client/ui";
 import { FILL_STYLE, isPoint, useSkin, type Anchor } from "./kit";
@@ -92,6 +92,51 @@ function usePlace(anchor: Anchor | null | undefined, width: number): Place | nul
  * Paseo's menu surface. With a pointer it is a popover over the list; by touch it is a sheet
  * with a title. `anchor` is the button that opened it.
  */
+interface DomNode {
+  contains(other: unknown): boolean;
+}
+
+/**
+ * What a pointer press does while a menu is open: inside the menu, nothing; anywhere else, close it. A press on
+ * the sidebar itself is also swallowed, so dismissing the menu does not open or toggle the row under the pointer,
+ * as with a native context menu. Presses elsewhere in Paseo go through.
+ */
+export function outsidePress(target: unknown, panel: DomNode | null, root: DomNode | null): "ignore" | "close" | "close-swallow" {
+  if (panel?.contains(target)) return "ignore";
+  return root?.contains(target) ? "close-swallow" : "close";
+}
+
+/**
+ * Close on any press outside the menu, anywhere in the window (the backdrop only covers the sidebar), and when the
+ * window loses focus. Web only; native clients use the sheet.
+ */
+function useDismissOutside(panel: RefObject<unknown>, onClose: () => void) {
+  const root = useContext(RootContext);
+  const close = useRef(onClose);
+  close.current = onClose;
+  useEffect(() => {
+    const doc = (globalThis as { document?: { addEventListener: Function; removeEventListener: Function } }).document;
+    const win = globalThis as { addEventListener?: Function; removeEventListener?: Function };
+    if (!doc) return;
+    const onDown = (event: { target: unknown; stopPropagation(): void; preventDefault(): void }) => {
+      const verdict = outsidePress(event.target, panel.current as DomNode | null, (root?.current as DomNode | undefined) ?? null);
+      if (verdict === "ignore") return;
+      if (verdict === "close-swallow") {
+        event.stopPropagation();
+        event.preventDefault();
+      }
+      close.current();
+    };
+    const onBlur = () => close.current();
+    doc.addEventListener("pointerdown", onDown, true);
+    win.addEventListener?.("blur", onBlur);
+    return () => {
+      doc.removeEventListener("pointerdown", onDown, true);
+      win.removeEventListener?.("blur", onBlur);
+    };
+  }, [panel, root]);
+}
+
 export function MenuLayer({
   title,
   width,
@@ -107,6 +152,8 @@ export function MenuLayer({
 }) {
   const skin = useSkin();
   const place = usePlace(anchor, width);
+  const panel = useRef<unknown>(null);
+  useDismissOutside(panel, onClose);
   const { colors } = skin.theme;
   if (skin.compact) {
     return (
@@ -119,6 +166,7 @@ export function MenuLayer({
     <View style={[FILL_STYLE, { zIndex: 50 }]}>
       <Pressable accessibilityRole="button" accessibilityLabel="Close menu" onPress={onClose} style={FILL_STYLE} />
       <View
+        ref={panel as never}
         accessibilityLabel={title}
         style={{
           position: "absolute",
